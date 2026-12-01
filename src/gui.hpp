@@ -5,63 +5,60 @@
 #include <imgui/imgui_impl_opengl3.h>
 #include <imgui/imgui_impl_sdl3.h>
 
-#include <logc/log.h>
+#include <stdexcept>
 
 #include "imgui_ex.hpp"
+#include "canvas.hpp"
+
+#define PANEL_WIDTH 200.f
 
 namespace oc {
 
 class Gui {
-    static constexpr float panelWidth = 200.0f;
+    ImGuiContext* imguiCtx = nullptr;
+    bool sdlBackend = false;
+    bool glBackend = false;
 
-    float brushColor[3]  = {};
-    int   brushSize      = 4;
-    bool  eraser         = false;
-    float canvasColor[3] = {};
-    bool  gridEnabled    = false;
+    Canvas* canvas = nullptr;
+
+    inline void _cleanup() noexcept {
+        if (glBackend) { ImGui_ImplOpenGL3_Shutdown(); glBackend = false; }
+        if (sdlBackend) { ImGui_ImplSDL3_Shutdown(); sdlBackend = false; }
+        if (imguiCtx) { ImGui::DestroyContext(imguiCtx); imguiCtx = nullptr; }
+    }
 
     void drawSidePanel(float panelHeight) {
         ImGui::SetNextWindowPos(ImVec2(-1, -1));
-        ImGui::SetNextWindowSize(ImVec2(panelWidth, panelHeight + 1));
+        ImGui::SetNextWindowSize(ImVec2(PANEL_WIDTH, panelHeight + 1));
         ImGui::Begin("main", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoNav);
 
         drawColorSettings();
         drawBrushSettings();
-        drawCanvasSettings();
-        drawProjectSettings();
 
         ImGui::End();
     }
 
     void drawColorSettings() {
         ImGui::SeparatorText("Color settings");
-        ImGui::ColorPicker3("##BColor", brushColor);
+        ImGui::ColorPicker4("##BColor", canvas->getBrush().color.rgba);
         ImGuiEx::SectionGap();
     }
 
     void drawBrushSettings() {
         ImGui::SeparatorText("Brush settings");
-        if (ImGuiEx::BrushSize("Size", &brushSize, 1, 100)) {
-            
-        }
-        ImGui::Checkbox("Eraser", &eraser);
+        ImGuiEx::BrushSize(
+            "Size", 
+            &canvas->getBrush().size,
+            1, 100
+        );
+        ImGui::Checkbox("Eraser", &canvas->getEraser());
         ImGuiEx::SectionGap();
     }
 
-    void drawCanvasSettings() {
-        ImGui::SeparatorText("Canvas settings");
-        ImGui::ColorPicker3("##VColor", canvasColor);
-        ImGui::Checkbox("Grid", &gridEnabled);
-        ImGuiEx::SectionGap();
-    }
-
-    void drawProjectSettings() {
-        ImGui::SeparatorText("Project settings");
-    }
 public:
-    bool init(SDL_Window* window, SDL_GLContext glContext) noexcept {
+    Gui(SDL_Window* window, SDL_GLContext glContext, Canvas* canvas) {
         IMGUI_CHECKVERSION();
-        ImGui::CreateContext();
+        imguiCtx = ImGui::CreateContext();
 
         ImGuiIO& io = ImGui::GetIO();
         io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
@@ -69,34 +66,42 @@ public:
 
         ImGui::StyleColorsDark();
 
-        return ImGui_ImplSDL3_InitForOpenGL(window, glContext)
-            && ImGui_ImplOpenGL3_Init(nullptr);
+        if (!ImGui_ImplSDL3_InitForOpenGL(window, glContext)) {
+            _cleanup();
+            throw std::runtime_error("Failed to init ImGui SDL3 backend");
+        }
+        sdlBackend = true;
+
+        if (!ImGui_ImplOpenGL3_Init(nullptr)) {
+            _cleanup();
+            throw std::runtime_error("Failed to init ImGui OpenGL3 backend");
+        }
+        glBackend = true;
+        
+        this->canvas = canvas;
     }
 
-    void draw(float /*windowHeight*/, float windowLength) noexcept {
+    ~Gui() { _cleanup(); }
+
+    Gui(const Gui&) = delete;
+    Gui& operator=(const Gui&) = delete;
+    Gui(Gui&&) = delete;
+    Gui& operator=(Gui&&) = delete;
+
+    void draw(float /*winWidth*/, float winHeight) noexcept {
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplSDL3_NewFrame();
         ImGui::NewFrame();
 
-        drawSidePanel(windowLength);
+        drawSidePanel(winHeight);
 
         ImGui::Render();
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
     }
 
-    void quit() {
-        if (ImGui::GetCurrentContext()) {
-            ImGui_ImplOpenGL3_Shutdown();
-            ImGui_ImplSDL3_Shutdown();
-            ImGui::DestroyContext();
-        }
-    }
-
-    void handle(const SDL_Event& event) {
+    void handle(const SDL_Event& event) noexcept {
         ImGui_ImplSDL3_ProcessEvent(&event);
     }
-
-
 };
 
 }

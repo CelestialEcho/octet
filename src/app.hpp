@@ -1,31 +1,27 @@
 #pragma once
 
+#include "canvas.hpp"
 #include "gui.hpp"
 #include "input.hpp"
 #include "viewport.hpp"
 
 namespace oc {
-    
+
 class App {
+    Viewport viewport;
+    Canvas canvas;
     Gui gui;
     Input input;
-    Viewport viewport;
-    
+
 public:
-    App(float sWidth, float sHeight, const char* winTitle) :  viewport(sWidth, sHeight) {
-        if (viewport.init()) {
-            gui.init(viewport.getWindow(), viewport.getGlContext());
-        } 
-    }
+    App(int width, int height, const char* title)
+        : viewport(width, height, title),
+          canvas(viewport.getVGCtx()),
+          gui(viewport.getWindow(), viewport.getGlContext(), &canvas) {}
 
     void run() {
         viewport.run(&gui, &input);
     }
-
-    ~App() {
-        gui.quit();
-        viewport.quit();
-    }
 };
-    
+
 }

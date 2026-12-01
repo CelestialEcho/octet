@@ -3,9 +3,14 @@
 #include <SDL3/SDL.h>
 #include <glad/glad.h>
 #include <logc/log.h>
-#define NANOVG_GL3_IMPLEMENTATION
+
+#define NANOVG_GL3
 #include <nanovg/nanovg.h>
 #include <nanovg/nanovg_gl.h>
+
+#include <stdexcept>
+#include <string>
+// #include <utility>
 
 #include "input.hpp"
 #include "gui.hpp"
@@ -14,24 +19,26 @@ namespace oc {
 
 class Viewport {
     bool running = true;
-    int width, height;
+    int width;
+    int height;
 
     SDL_Window* window = nullptr;
-    SDL_GLContext ctx = nullptr;
-    NVGcontext* vg = nullptr;
+    SDL_GLContext glContext = nullptr;
+    NVGcontext* vgCtx = nullptr;
+
+    void _cleanup() noexcept {
+        if (vgCtx) { nvgDeleteGL3(vgCtx); vgCtx = nullptr; }
+        if (glContext) { SDL_GL_DestroyContext(glContext); glContext = nullptr; }
+        if (window) { SDL_DestroyWindow(window); window = nullptr; }
+        SDL_Quit();
+    }
 
 public:
-    Viewport(int width, int height) : width(width), height(height) {}
-
-    SDL_Window* getWindow() noexcept { return window; }
-    SDL_GLContext getGlContext() noexcept { return ctx; }
-    int getHeight() const { return height; }
-    int getWidth() const { return width; }
-
-    [[nodiscard]] bool init() {
+    Viewport(int width, int height, const char* title) : width(width), height(height) {
         if (!SDL_Init(SDL_INIT_VIDEO)) {
             log_fatal("SDL_Init: %s", SDL_GetError());
-            return false;
+            throw std::runtime_error(std::string("SDL_Init: ") + SDL_GetError());
+            _cleanup();
         }
 
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
@@ -39,38 +46,52 @@ public:
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
         SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 8);
 
-        window = SDL_CreateWindow("Octet", width, height, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE);
+        window = SDL_CreateWindow(title, width, height, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE);
         if (!window) {
             log_fatal("CreateWindow: %s", SDL_GetError());
-            quit();
-            return false;
+            _cleanup();
+            throw std::runtime_error(std::string("CreateWindow: ") + SDL_GetError());
         }
 
-        ctx = SDL_GL_CreateContext(window);
-        if (!ctx) {
+        glContext = SDL_GL_CreateContext(window);
+        if (!glContext) {
             log_fatal("CreateContext: %s", SDL_GetError());
-            quit();
-            return false;
+            _cleanup();
+            throw std::runtime_error(std::string("CreateContext: ") + SDL_GetError());
         }
 
         if (!gladLoadGLLoader((GLADloadproc)SDL_GL_GetProcAddress)) {
             log_fatal("GLAD: failed");
-            quit();
-            return false;
+            _cleanup();
+            throw std::runtime_error("Failed to load OpenGL functions with GLAD");
         }
 
         log_trace("GL driver version: %s | GLSL version: %s", glGetString(GL_VERSION), glGetString(GL_SHADING_LANGUAGE_VERSION));
         SDL_GetWindowSizeInPixels(window, &width, &height);
 
-        vg = nvgCreateGL3(NVG_ANTIALIAS | NVG_STENCIL_STROKES);
-        if (!vg) {
+        vgCtx = nvgCreateGL3(NVG_ANTIALIAS | NVG_STENCIL_STROKES);
+        if (!vgCtx) {
             log_fatal("Failed to create nanovg context");
-            quit();
-            return false;
+            _cleanup();
+            throw std::runtime_error("Failed to create NanoVG context for Viewport");
         }
-
-        return true;
+        
     }
+
+    ~Viewport() { _cleanup(); }
+
+    Viewport(const Viewport&) = delete;
+    Viewport& operator=(const Viewport&) = delete;
+    Viewport(Viewport&&) = delete;
+    Viewport& operator=(Viewport&&) = delete;
+
+    SDL_Window* getWindow() noexcept { return window; }
+    SDL_GLContext getGlContext() noexcept { return glContext; }
+    NVGcontext* getVGCtx() const noexcept { return vgCtx; }
+    int getHeight() const noexcept { return height; }
+    int getWidth() const noexcept { return width; }
+
+    void stop() noexcept { running = false; }
 
     void run(Gui* gui, Input* input) {
         while (running) {
@@ -89,36 +110,20 @@ public:
             glClearColor(0.1f, 0.1f, 0.1f, 1.f);
             glClear(GL_COLOR_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
 
-            nvgBeginFrame(vg, width, height, 1.f);
+            nvgBeginFrame(vgCtx, width, height, 1.f);
             /*
                 nvgBeginPath(vg);
                 nvgCircle(vg, 300, 300, 180);
                 nvgFillColor(vg, nvgRGBA(255, 128, 51, 255));
                 nvgFill(vg);
             */
-            nvgEndFrame(vg);
-            
+            nvgEndFrame(vgCtx);
+
             gui->draw(width, height);
 
             SDL_GL_SwapWindow(window);
             input->clear();
         }
-    }
-
-    void quit() {
-        if (vg) { 
-            nvgDeleteGL3(vg); 
-            vg = nullptr; 
-        }
-        if (ctx) { 
-            SDL_GL_DestroyContext(ctx);  
-            ctx = nullptr; 
-        }
-        if (window) { 
-            SDL_DestroyWindow(window);   
-            window = nullptr; 
-        }
-        SDL_Quit();
     }
 };
 

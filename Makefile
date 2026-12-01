@@ -6,7 +6,7 @@ LIBRARIES = -Llib -lSDL3 -lopengl32
 TARGET = bin/o.exe
 
 # project source files
-SOURCE = src/main.cpp
+SOURCE = src/main.cpp src/nanovg_impl.cpp
 
 # dependencies' source files
 SOURCE += include/glad/glad.c include/logc/log.c include/nanovg/nanovg.c

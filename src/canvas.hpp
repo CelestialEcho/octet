@@ -3,67 +3,84 @@
 #include <logc/log.h>
 #include <glm/glm.hpp>
 #include <glad/glad.h>
+
+#define NANOVG_GL3
 #include <nanovg/nanovg.h>
-#define NANOVG_GL3_IMPLEMENTATION
 #include <nanovg/nanovg_gl.h>
 
+#include <cstdint>
+#include <stdexcept>
 #include <vector>
 
+namespace oc {
+
 class Canvas {
+public:
     struct Camera {
         glm::dvec2 pos = { 0, 0 };
         float zoom = 1.f;
-    } localCamera;
+    };
 
     struct Brush {
-        NVGcolor color;
-        float size;
-    } brush;
+        NVGcolor color = nvgRGBA(0, 0, 0, 255);
+        int size = 4;
+    };
 
     struct Stroke {
-        glm::uint16 id;
+        std::uint16_t id;
         glm::dvec2 pos;
         Brush usedBrush;
     };
 
-    NVGcontext* ctx = nullptr;
+private:
+    bool eraserEnabled = false;
+    Camera localCamera;
+    Brush brush;
+
+    NVGcontext* vgCtx = nullptr;
+
     std::vector<Stroke> strokeBuffer;
-    
+
 public:
-    Canvas() = default;
-    Camera& getCamera() { return localCamera; }
-
-    bool init() {
-        ctx = nvgCreateGL3(NVG_ANTIALIAS | NVG_STENCIL_STROKES);
-        if (!ctx) {
-            log_fatal("Failed to create nanovg context");
-            return false;
-        }
-        
-        return true;
-    }
-
-    void draw(const float& width, const float& height) {
-        nvgSave(ctx);
-        nvgTranslate(ctx, width * 0.5f, height * 0.5f);
-        nvgScale(ctx, (float)localCamera.zoom, (float)localCamera.zoom);
-        nvgTranslate(ctx, (float)-localCamera.pos.x, (float)-localCamera.pos.y);
-        nvgBeginFrame(ctx, width, height, 1.f);
-        /* world coords drawing */
-
-        
-        nvgEndFrame(ctx);
-        nvgRestore(ctx);
-    }
-
-    void quit() {
-        if (ctx) {
-            nvgDeleteGL3(ctx);
-            ctx = nullptr;
+    explicit Canvas(NVGcontext* vg) : vgCtx(vg) {
+        if (!vg) {
+            log_fatal("Canvas: null NanoVG context");
+            throw std::invalid_argument("Canvas requires a valid NanoVG context");
         }
     }
 
-    void pushStroke(const float& x, const float& y) {
+    ~Canvas() = default;
+
+    Canvas(const Canvas&) = delete;
+    Canvas& operator=(const Canvas&) = delete;
+
+    Canvas(Canvas&& other) noexcept
+        : eraserEnabled(other.eraserEnabled),
+          localCamera(other.localCamera),
+          brush(other.brush),
+          vgCtx(other.vgCtx),
+          strokeBuffer(std::move(other.strokeBuffer)) {}
+
+    Canvas& operator=(Canvas&& other) noexcept {
+        if (this != &other) {
+            eraserEnabled = other.eraserEnabled;
+            localCamera = other.localCamera;
+            brush = other.brush;
+            vgCtx = other.vgCtx;
+            strokeBuffer = std::move(other.strokeBuffer);
+        }
+        return *this;
+    }
+
+    Camera& getCamera() noexcept { return localCamera; }
+    Brush& getBrush() noexcept { return brush; }
+    bool& getEraser() noexcept { return eraserEnabled; }
+
+    NVGcontext* getVg() const noexcept { return vgCtx; }
+
+    void draw(float width, float height) {
         
     }
 };
+
+}

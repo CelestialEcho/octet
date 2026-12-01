@@ -20,8 +20,6 @@ class Input {
     Mouse mouse;
     
 public:
-    Input() = default;
-    
     void handle( const SDL_Event& event ) {        
         if (event.type == SDL_EVENT_KEY_DOWN) {
             if (!event.key.repeat && !held[event.key.scancode]) {
