@@ -93,7 +93,7 @@ public:
 
     void stop() noexcept { running = false; }
 
-    void run(Gui* gui, Input* input) {
+    void run(Gui* gui, Input* input, Canvas* canvas) {
         while (running) {
             SDL_Event event;
             while (SDL_PollEvent(&event)) {
@@ -105,18 +105,14 @@ public:
                 gui->handle(event);
                 input->handle(event);
             }
+            canvas->update(input, width, height);
 
             glViewport(0, 0, width, height);
             glClearColor(0.1f, 0.1f, 0.1f, 1.f);
             glClear(GL_COLOR_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
 
             nvgBeginFrame(vgCtx, width, height, 1.f);
-            /*
-                nvgBeginPath(vg);
-                nvgCircle(vg, 300, 300, 180);
-                nvgFillColor(vg, nvgRGBA(255, 128, 51, 255));
-                nvgFill(vg);
-            */
+            canvas->draw();
             nvgEndFrame(vgCtx);
 
             gui->draw(width, height);
