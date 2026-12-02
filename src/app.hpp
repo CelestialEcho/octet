@@ -19,9 +19,7 @@ public:
           canvas(viewport.getVGCtx()),
           gui(viewport.getWindow(), viewport.getGlContext(), &canvas) {}
 
-    void run() {
-        viewport.run(&gui, &input, &canvas);
-    }
+    void run() { viewport.run(&gui, &input, &canvas); }
 };
 
-}
+}  // namespace oc

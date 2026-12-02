@@ -1,7 +1,8 @@
 #pragma once
 
-#include <array>
 #include <SDL3/SDL.h>
+
+#include <array>
 #include <glm/glm.hpp>
 
 namespace oc {
@@ -17,6 +18,10 @@ public:
         bool wasLeftUp = false, wasMiddleUp = false, wasRightUp = false;
     };
 
+    struct Bindings {
+        SDL_Scancode eraser = SDL_SCANCODE_E;
+    } bindings;
+
 private:
     std::array<bool, SDL_SCANCODE_COUNT> held = {};
     std::array<bool, SDL_SCANCODE_COUNT> pressed = {};
@@ -25,7 +30,7 @@ private:
     Mouse mouse;
 
 public:
-    void handle( const SDL_Event& event ) {
+    void handle(const SDL_Event& event) {
         if (event.type == SDL_EVENT_KEY_DOWN) {
             if (!event.key.repeat && !held[event.key.scancode]) {
                 pressed[event.key.scancode] = true;
@@ -38,49 +43,72 @@ public:
         }
 
         if (event.type == SDL_EVENT_MOUSE_MOTION) {
-            mouse.pos = glm::vec2( event.motion.x, event.motion.y );
-            mouse.delta += glm::vec2( event.motion.xrel, event.motion.yrel );
+            mouse.pos = glm::vec2(event.motion.x, event.motion.y);
+            mouse.delta += glm::vec2(event.motion.xrel, event.motion.yrel);
 
         } else if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN) {
             switch (event.button.button) {
                 case SDL_BUTTON_LEFT:
-                    if (!mouse.isLeftDown) { mouse.wasLeftDown = true; }
+                    if (!mouse.isLeftDown) {
+                        mouse.wasLeftDown = true;
+                    }
                     mouse.isLeftDown = true;
                     break;
                 case SDL_BUTTON_MIDDLE:
-                    if (!mouse.isMiddleDown) { mouse.wasMiddleDown = true; }
+                    if (!mouse.isMiddleDown) {
+                        mouse.wasMiddleDown = true;
+                    }
                     mouse.isMiddleDown = true;
                     break;
                 case SDL_BUTTON_RIGHT:
-                    if (!mouse.isRightDown) { mouse.wasRightDown = true; }
+                    if (!mouse.isRightDown) {
+                        mouse.wasRightDown = true;
+                    }
                     mouse.isRightDown = true;
                     break;
-                default: break;
+                default:
+                    break;
             }
 
         } else if (event.type == SDL_EVENT_MOUSE_BUTTON_UP) {
             switch (event.button.button) {
                 case SDL_BUTTON_LEFT:
-                    if (mouse.isLeftDown) { mouse.wasLeftUp = true; }
+                    if (mouse.isLeftDown) {
+                        mouse.wasLeftUp = true;
+                    }
                     mouse.isLeftDown = false;
                     break;
                 case SDL_BUTTON_MIDDLE:
-                    if (mouse.isMiddleDown) { mouse.wasMiddleUp = true; }
+                    if (mouse.isMiddleDown) {
+                        mouse.wasMiddleUp = true;
+                    }
                     mouse.isMiddleDown = false;
                     break;
                 case SDL_BUTTON_RIGHT:
-                    if (mouse.isRightDown) { mouse.wasRightUp = true; }
+                    if (mouse.isRightDown) {
+                        mouse.wasRightUp = true;
+                    }
                     mouse.isRightDown = false;
                     break;
-                default: break;
+                default:
+                    break;
             }
         }
 
         if (event.type == SDL_EVENT_WINDOW_FOCUS_LOST) {
             held.fill(false);
-            if (mouse.isLeftDown) { mouse.wasLeftUp = true; mouse.isLeftDown = false; }
-            if (mouse.isMiddleDown) { mouse.wasMiddleUp = true; mouse.isMiddleDown = false; }
-            if (mouse.isRightDown) { mouse.wasRightUp = true; mouse.isRightDown = false; }
+            if (mouse.isLeftDown) {
+                mouse.wasLeftUp = true;
+                mouse.isLeftDown = false;
+            }
+            if (mouse.isMiddleDown) {
+                mouse.wasMiddleUp = true;
+                mouse.isMiddleDown = false;
+            }
+            if (mouse.isRightDown) {
+                mouse.wasRightUp = true;
+                mouse.isRightDown = false;
+            }
         }
     }
 
@@ -88,23 +116,17 @@ public:
         pressed.fill(false);
         released.fill(false);
 
-        mouse.delta = { 0.f, 0.f };
+        mouse.delta = {0.f, 0.f};
 
         mouse.wasLeftDown = mouse.wasMiddleDown = mouse.wasRightDown = false;
         mouse.wasLeftUp = mouse.wasMiddleUp = mouse.wasRightUp = false;
     }
 
-    bool isPressed(SDL_Scancode scancode) const {
-        return held[scancode];
-    }
+    bool isPressed(SDL_Scancode scancode) const { return held[scancode]; }
 
-    bool wasPressed(SDL_Scancode scancode) const {
-        return pressed[scancode];
-    }
+    bool wasPressed(SDL_Scancode scancode) const { return pressed[scancode]; }
 
-    Mouse getMouse() const {
-        return mouse;
-    }
+    Mouse getMouse() const { return mouse; }
 };
 
-}
+}  // namespace oc

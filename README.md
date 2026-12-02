@@ -1,9 +1,10 @@
 ## currently in progress
 
+![preview](repo\img\octet.png)
+
 ### TODO
- - add eraser
  - add zoom
+ - add drawings saving/loading
 
 ### Known issues
- - no `WantCaptureMouse` check: strokes draw under the ImGui panel
  - verify mouse coords (window points) vs `width`/`height` (pixels) at 125-150% DPI

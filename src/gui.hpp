@@ -7,8 +7,8 @@
 
 #include <stdexcept>
 
-#include "imgui_ex.hpp"
 #include "canvas.hpp"
+#include "imgui_ex.hpp"
 
 #define PANEL_WIDTH 200.f
 
@@ -22,15 +22,25 @@ class Gui {
     Canvas* canvas = nullptr;
 
     inline void _cleanup() noexcept {
-        if (glBackend) { ImGui_ImplOpenGL3_Shutdown(); glBackend = false; }
-        if (sdlBackend) { ImGui_ImplSDL3_Shutdown(); sdlBackend = false; }
-        if (imguiCtx) { ImGui::DestroyContext(imguiCtx); imguiCtx = nullptr; }
+        if (glBackend) {
+            ImGui_ImplOpenGL3_Shutdown();
+            glBackend = false;
+        }
+        if (sdlBackend) {
+            ImGui_ImplSDL3_Shutdown();
+            sdlBackend = false;
+        }
+        if (imguiCtx) {
+            ImGui::DestroyContext(imguiCtx);
+            imguiCtx = nullptr;
+        }
     }
 
     void drawSidePanel(float panelHeight) {
         ImGui::SetNextWindowPos(ImVec2(-1, -1));
         ImGui::SetNextWindowSize(ImVec2(PANEL_WIDTH, panelHeight + 1));
-        ImGui::Begin("main", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoNav);
+        ImGui::Begin("main", nullptr,
+                     ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoNav);
 
         drawColorSettings();
         drawBrushSettings();
@@ -46,11 +56,7 @@ class Gui {
 
     void drawBrushSettings() {
         ImGui::SeparatorText("Brush settings");
-        ImGuiEx::BrushSize(
-            "Size", 
-            &canvas->getBrush().size,
-            1, 100
-        );
+        ImGuiEx::BrushSize("Size", &canvas->getBrush().size, 1, 100);
         ImGui::Checkbox("Eraser", &canvas->getEraser());
         ImGuiEx::SectionGap();
     }
@@ -77,7 +83,7 @@ public:
             throw std::runtime_error("Failed to init ImGui OpenGL3 backend");
         }
         glBackend = true;
-        
+
         this->canvas = canvas;
     }
 
@@ -104,4 +110,4 @@ public:
     }
 };
 
-}
+}  // namespace oc
