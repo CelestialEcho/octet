@@ -1,6 +1,6 @@
 ## currently in progress
 
-![preview](repo\img\octet.png)
+![preview](https://raw.githubusercontent.com/CelestialEcho/octet/refs/heads/master/repo/img/octet.png)
 
 ### TODO
  - add zoom
