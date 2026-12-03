@@ -105,7 +105,7 @@ public:
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
     }
 
-    void handle(const SDL_Event& event) noexcept {
+    void handleInput(const SDL_Event& event) noexcept {
         ImGui_ImplSDL3_ProcessEvent(&event);
     }
 };

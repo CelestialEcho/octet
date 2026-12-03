@@ -10,7 +10,6 @@
 
 #include <stdexcept>
 #include <string>
-// #include <utility>
 
 #include "gui.hpp"
 #include "input.hpp"
@@ -119,8 +118,8 @@ public:
                 } else if (event.type == SDL_EVENT_WINDOW_RESIZED) {
                     SDL_GetWindowSizeInPixels(window, &width, &height);
                 }
-                gui->handle(event);
-                input->handle(event);
+                gui->handleInput(event);
+                input->handleEvent(event);
             }
             canvas->update(input, width, height);
 

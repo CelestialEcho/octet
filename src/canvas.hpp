@@ -10,16 +10,19 @@
 #include <nanovg/nanovg.h>
 #include <nanovg/nanovg_gl.h>
 
+#include <cmath>
 #include <stdexcept>
 #include <vector>
 
 #include "input.hpp"
 
 namespace {
-static float _distanceToSegment(glm::vec2 p, glm::vec2 a, glm::vec2 b) {
+float _distanceToSegment(glm::vec2 p, glm::vec2 a, glm::vec2 b) {
     const glm::vec2 ab = b - a;
     const float lenSq = glm::dot(ab, ab);
-    if (lenSq <= 1e-6f) return glm::distance(p, a);
+    if (lenSq <= 1e-6f) {
+        return glm::distance(p, a);
+    }
     const float t = glm::clamp(glm::dot(p - a, ab) / lenSq, 0.f, 1.f);
     return glm::distance(p, a + ab * t);
 }
@@ -30,7 +33,7 @@ namespace oc {
 class Canvas {
 public:
     struct Camera {
-        glm::vec2 pos = {0, 0};
+        glm::vec2 pos = {0.f, 0.f};
         float zoom = 1.f;
     };
 
@@ -124,6 +127,25 @@ public:
         this->height = height;
         const Input::Mouse mouse = input->getMouse();
 
+        constexpr float zoomStep = 1.1f;
+        constexpr float minZoom = 0.1f;
+        constexpr float maxZoom = 20.f;
+
+        const glm::vec2 center(width * 0.5f, height * 0.5f);
+
+        if (mouse.wheel.y != 0.f && !ImGui::GetIO().WantCaptureMouse) {
+            const glm::vec2 worldBefore = screenToWorld(mouse.pos);
+
+            const float factor = std::pow(zoomStep, mouse.wheel.y);
+            const float newZoom =
+                glm::clamp(camera.zoom * factor, minZoom, maxZoom);
+
+            if (newZoom != camera.zoom) {
+                camera.zoom = newZoom;
+                camera.pos = worldBefore - (mouse.pos - center) / camera.zoom;
+            }
+        }
+
         if (mouse.isMiddleDown) {
             camera.pos -= mouse.delta / camera.zoom;
         }
@@ -133,43 +155,41 @@ public:
         }
 
         if (eraserEnabled) {
-            if (eraserEnabled) {
-                if (mouse.isLeftDown && !ImGui::GetIO().WantCaptureMouse) {
-                    const glm::vec2 worldMouse = screenToWorld(mouse.pos);
+            if (mouse.isLeftDown && !ImGui::GetIO().WantCaptureMouse) {
+                const glm::vec2 worldMouse = screenToWorld(mouse.pos);
 
-                    for (std::size_t i = strokeBuffer.size(); i-- > 0;) {
-                        const Stroke& stroke = strokeBuffer[i];
-                        const float hitRadius = (brush.size / camera.zoom) +
-                                                stroke.brush.size * 0.5f;
+                for (std::size_t i = strokeBuffer.size(); i-- > 0;) {
+                    const Stroke& stroke = strokeBuffer[i];
+                    const float hitRadius =
+                        (brush.size / camera.zoom) + stroke.brush.size * 0.5f;
 
-                        if (worldMouse.x < stroke.min.x - hitRadius ||
-                            worldMouse.x > stroke.max.x + hitRadius ||
-                            worldMouse.y < stroke.min.y - hitRadius ||
-                            worldMouse.y > stroke.max.y + hitRadius) {
-                            continue;
+                    if (worldMouse.x < stroke.min.x - hitRadius ||
+                        worldMouse.x > stroke.max.x + hitRadius ||
+                        worldMouse.y < stroke.min.y - hitRadius ||
+                        worldMouse.y > stroke.max.y + hitRadius) {
+                        continue;
+                    }
+
+                    bool hit = false;
+                    if (stroke.positions.size() == 1) {
+                        hit = glm::distance(worldMouse,
+                                            stroke.positions.front()) <=
+                              hitRadius;
+                    } else {
+                        for (std::size_t k = 1;
+                             k < stroke.positions.size() && !hit; ++k) {
+                            hit = _distanceToSegment(
+                                      worldMouse, stroke.positions[k - 1],
+                                      stroke.positions[k]) <= hitRadius;
                         }
+                    }
 
-                        bool hit = false;
-                        if (stroke.positions.size() == 1) {
-                            hit = glm::distance(worldMouse,
-                                                stroke.positions.front()) <=
-                                  hitRadius;
-                        } else {
-                            for (std::size_t k = 1;
-                                 k < stroke.positions.size() && !hit; ++k) {
-                                hit = _distanceToSegment(
-                                          worldMouse, stroke.positions[k - 1],
-                                          stroke.positions[k]) <= hitRadius;
-                            }
-                        }
-
-                        if (hit) {
-                            strokeBuffer.erase(strokeBuffer.begin() + i);
-                        }
+                    if (hit) {
+                        strokeBuffer.erase(strokeBuffer.begin() + i);
                     }
                 }
             }
-        } else {
+        } else if (!ImGui::GetIO().WantCaptureMouse) {
             if (mouse.wasLeftDown) {
                 lastMousePos = mouse.pos;
                 activePos.clear();

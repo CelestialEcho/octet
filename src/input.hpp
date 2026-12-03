@@ -12,6 +12,7 @@ public:
     struct Mouse {
         glm::vec2 pos = {};
         glm::vec2 delta = {};
+        glm::vec2 wheel = {};
 
         bool isLeftDown = false, isMiddleDown = false, isRightDown = false;
         bool wasLeftDown = false, wasMiddleDown = false, wasRightDown = false;
@@ -30,7 +31,7 @@ private:
     Mouse mouse;
 
 public:
-    void handle(const SDL_Event& event) {
+    void handleEvent(const SDL_Event& event) {
         if (event.type == SDL_EVENT_KEY_DOWN) {
             if (!event.key.repeat && !held[event.key.scancode]) {
                 pressed[event.key.scancode] = true;
@@ -45,6 +46,13 @@ public:
         if (event.type == SDL_EVENT_MOUSE_MOTION) {
             mouse.pos = glm::vec2(event.motion.x, event.motion.y);
             mouse.delta += glm::vec2(event.motion.xrel, event.motion.yrel);
+
+        } else if (event.type == SDL_EVENT_MOUSE_WHEEL) {
+            glm::vec2 wheel(event.wheel.x, event.wheel.y);
+            if (event.wheel.direction == SDL_MOUSEWHEEL_FLIPPED) {
+                wheel = -wheel;
+            }
+            mouse.wheel += wheel;
 
         } else if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN) {
             switch (event.button.button) {
@@ -117,6 +125,7 @@ public:
         released.fill(false);
 
         mouse.delta = {0.f, 0.f};
+        mouse.wheel = {0.f, 0.f};
 
         mouse.wasLeftDown = mouse.wasMiddleDown = mouse.wasRightDown = false;
         mouse.wasLeftUp = mouse.wasMiddleUp = mouse.wasRightUp = false;
