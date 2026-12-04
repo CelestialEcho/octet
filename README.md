@@ -3,7 +3,6 @@
 ![preview](https://raw.githubusercontent.com/CelestialEcho/octet/refs/heads/master/repo/img/octet.png)
 
 ### TODO
- - add zoom
  - add drawings saving/loading
 
 ### Known issues

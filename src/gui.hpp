@@ -50,13 +50,13 @@ class Gui {
 
     void drawColorSettings() {
         ImGui::SeparatorText("Color settings");
-        ImGui::ColorPicker4("##BColor", canvas->getBrush().color.rgba);
+        ImGui::ColorPicker4("##BColor", canvas->getTool().getColor().rgba);
         ImGuiEx::SectionGap();
     }
 
     void drawBrushSettings() {
         ImGui::SeparatorText("Brush settings");
-        ImGuiEx::BrushSize("Size", &canvas->getBrush().size, 1, 100);
+        ImGuiEx::BrushSize("Size", &canvas->getTool().getSize(), 1, 100);
         ImGui::Checkbox("Eraser", &canvas->getEraser());
         ImGuiEx::SectionGap();
     }

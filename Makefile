@@ -24,6 +24,6 @@ clean:
 format:
 	clang-format -i src/*.cpp src/*.hpp
 
-.PHONY: all run clean
-.SILENT: all run clean
+.PHONY: all run clean format
+.SILENT: all run clean format
 

@@ -20,6 +20,8 @@ public:
     };
 
     struct Bindings {
+        SDL_Scancode select = SDL_SCANCODE_S;
+        SDL_Scancode brush = SDL_SCANCODE_B;
         SDL_Scancode eraser = SDL_SCANCODE_E;
     } bindings;
 
